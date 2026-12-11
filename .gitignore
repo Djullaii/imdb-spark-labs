@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+spark-warehouse/
+/data/
+/results/
+*.tsv
+*.tsv.gz
