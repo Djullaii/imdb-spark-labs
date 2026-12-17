@@ -12,8 +12,9 @@ from transformation import business_answers, rated_movies, show_profile
 def main():
     project = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Навчальний аналіз IMDb у PySpark")
-    parser.add_argument("stage", choices=("setup", "extract", "transform", "analyze"))
+    parser.add_argument("stage", choices=("setup", "extract", "transform", "analyze", "export", "all"))
     parser.add_argument("--data-dir", type=Path, default=project.parent / "imdb-data")
+    parser.add_argument("--results-dir", type=Path, default=project / "results")
     args = parser.parse_args()
 
     os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
@@ -39,9 +40,9 @@ def main():
             return
 
         movies = rated_movies(titles, ratings).cache()
-        if args.stage == "transform":
+        if args.stage in ("transform", "all"):
             show_profile(titles, ratings)
-        if args.stage == "analyze":
+        if args.stage in ("analyze", "all"):
             from analysis import compare_models
 
             compare_models(movies)
@@ -49,6 +50,10 @@ def main():
             for name, answer in business_answers(titles, ratings, movies).items():
                 print(name, flush=True)
                 answer.show(5, truncate=False)
+        if args.stage in ("export", "all"):
+            from export import save_answers
+
+            save_answers(business_answers(titles, ratings, movies), args.results_dir)
     finally:
         spark.stop()
 
