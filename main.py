@@ -6,12 +6,13 @@ from pathlib import Path
 from pyspark.sql import SparkSession
 
 from extraction import read_imdb, show_extraction
+from transformation import business_answers, rated_movies, show_profile
 
 
 def main():
     project = Path(__file__).resolve().parent
     parser = argparse.ArgumentParser(description="Навчальний аналіз IMDb у PySpark")
-    parser.add_argument("stage", choices=("setup", "extract"))
+    parser.add_argument("stage", choices=("setup", "extract", "transform"))
     parser.add_argument("--data-dir", type=Path, default=project.parent / "imdb-data")
     args = parser.parse_args()
 
@@ -33,7 +34,17 @@ def main():
             return
 
         titles, ratings = read_imdb(spark, args.data_dir)
-        show_extraction(titles, ratings)
+        if args.stage == "extract":
+            show_extraction(titles, ratings)
+            return
+
+        movies = rated_movies(titles, ratings).cache()
+        if args.stage == "transform":
+            show_profile(titles, ratings)
+        if args.stage == "transform":
+            for name, answer in business_answers(titles, ratings, movies).items():
+                print(name, flush=True)
+                answer.show(5, truncate=False)
     finally:
         spark.stop()
 
